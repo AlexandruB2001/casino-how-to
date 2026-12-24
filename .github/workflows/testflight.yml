@@ -22,7 +22,7 @@ env:
 jobs:
   upload:
     name: Sign and upload (Mac)
-    runs-on: macos-26
+    runs-on: macos-26-intel # Same Xcode as macos-26, whose Macs were unavailable on 2026-12-24
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
