@@ -8,7 +8,8 @@ final class CasinoTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-reset", "YES", "-screen", "blackjack-play"]
         app.launch()
-        tap(app.webViews.buttons["$5,000"])
+        // An aria-pressed button may not be listed as a button, so match any kind of element.
+        tap(app.webViews.descendants(matching: .any)["$5,000"].firstMatch)
         tap(app.webViews.buttons["Yes, just deal"])
         XCTAssertTrue(app.webViews.staticTexts["$5,000"].firstMatch.waitForExistence(timeout: 10), "The table did not open with $5,000")
 
