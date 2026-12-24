@@ -1,0 +1,6 @@
+*.p8
+*.xcodeproj
+App/Sources/Info.plist
+screenshots/
+tests/*.png
+__pycache__/

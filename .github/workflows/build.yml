@@ -1,0 +1,101 @@
+name: Build
+
+# Cost control: the game is tested on Linux first, and the Mac (about ten times the price) starts only if that passes.
+on:
+  push:
+    paths: ["App/**", "web/**", "tests/**", ".github/workflows/build.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  game:
+    name: Game tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install --quiet playwright
+      - name: Play every game in Chrome
+        working-directory: tests
+        run: |
+          pids=()
+          for t in ui bac uth; do python "$t.py" > "$t.log" 2>&1 & pids+=($!); done
+          ok=1
+          for pid in "${pids[@]}"; do wait "$pid" || ok=0; done
+          tail -n 20 ui.log bac.log uth.log
+          grep -qF 'ERR []' ui.log || ok=0
+          for t in bac uth; do grep -qE '^bad 0 .*err \[\]' "$t.log" || ok=0; done
+          [ $ok = 1 ] || { echo "::error::A game test failed"; exit 1; }
+
+  app:
+    name: iPhone app (Mac)
+    needs: game
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Start the simulator while the rest runs
+        run: |
+          xcodebuild -version
+          (id=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          found = [(r, d["udid"]) for r, ds in json.load(sys.stdin)["devices"].items() if "iOS" in r for d in ds if d["name"] == "iPhone 17"]
+          print(max(found)[1])')
+          echo "$id" > "$RUNNER_TEMP/device"
+          xcrun simctl boot "$id") > "$RUNNER_TEMP/boot.log" 2>&1 &
+      - name: Build the app
+        working-directory: App
+        run: |
+          set -o pipefail
+          brew install --quiet xcodegen
+          xcodegen generate
+          xcodebuild -project CasinoHowTo.xcodeproj -scheme CasinoHowTo -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" \
+            ARCHS=arm64 CODE_SIGN_IDENTITY=- build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 || {
+              grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -40
+              tail -30 "$RUNNER_TEMP/build.log"; exit 1; }
+          grep -E "/App/.*warning:" "$RUNNER_TEMP/build.log" | sort -u | sed 's/^/::warning::/' || true
+          echo "Build succeeded"
+      - name: Run it and take screenshots
+        run: |
+          for _ in $(seq 60); do [ -s "$RUNNER_TEMP/device" ] && break; sleep 2; done
+          cat "$RUNNER_TEMP/boot.log"
+          id=$(cat "$RUNNER_TEMP/device")
+          xcrun simctl bootstatus "$id" -b | tail -1
+          xcrun simctl install "$id" "$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/Casino How-To.app"
+          mkdir -p screenshots
+          shot() { # file name, launch options
+            name=$1; shift
+            xcrun simctl launch --terminate-running-process "$id" com.alexandrub.casinohowto "$@"
+            sleep 4
+            running=$(xcrun simctl spawn "$id" launchctl list)
+            [[ "$running" == *com.alexandrub.casinohowto* ]] || { echo "::error::The app closed on $name"; exit 1; }
+            xcrun simctl io "$id" screenshot "screenshots/$name.png"
+          }
+          shot floor -reset YES
+          for s in desk blackjack-learn blackjack-strategy blackjack-play blackjack-count craps-play roulette-play baccarat-play threecard-play uth-play poker-play; do
+            shot "$s" -screen "$s"
+          done
+      - name: Use the app like a person would
+        working-directory: App
+        run: |
+          xcodebuild -project CasinoHowTo.xcodeproj -scheme CasinoHowTo -configuration Debug \
+            -destination "id=$(cat "$RUNNER_TEMP/device")" -derivedDataPath "$RUNNER_TEMP/build" \
+            ARCHS=arm64 CODE_SIGN_IDENTITY=- -parallel-testing-enabled NO \
+            test-without-building > "$RUNNER_TEMP/uitest.log" 2>&1 || {
+              grep -E "error:|failed" "$RUNNER_TEMP/uitest.log" | sort -u | head -20
+              tail -60 "$RUNNER_TEMP/uitest.log"; exit 1; }
+          grep -E "Executed .* test" "$RUNNER_TEMP/uitest.log" | tail -1
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots
+          if-no-files-found: ignore
+          retention-days: 7
