@@ -1,4 +1,4 @@
-# Casino How-To: handoff for Claude Code
+# House Edge Academy: handoff for Claude Code
 
 An app that teaches casino table games. You tap a table on a casino floor map, learn the rules, study the strategy, then play a demo with fake chips. **Learning is the point.** The demo games are there to practise what was taught.
 
@@ -124,7 +124,7 @@ A small SwiftUI app that shows `web/` in a `WKWebView`. It is the quickest way t
 | Item | Suggested | Note |
 |---|---|---|
 | Bundle ID | `com.alexandrub.casinohowto` | Permanent after the first upload. Confirm with the owner |
-| App name | Casino How-To | Must be free in App Store Connect. The name in the build must match it, or Apple may reject the upload |
+| App name | House Edge Academy | Must be free in App Store Connect. The name in the build must match it, or Apple may reject the upload |
 | SKU | `casinohowto` | Never shown to users |
 
 ### Where the code lives
@@ -163,4 +163,4 @@ Not needed for TestFlight, but plan for it:
 
 ## First message to paste into Claude Code
 
-> Read README.md. Then read the TestFlight workflow and docs/TESTFLIGHT.md in my private fitness-app repo, without changing that app. Build the iPhone version of Casino How-To as described and get it onto my TestFlight. Tell me which repository option you recommend, and stop when you need me to sign in to Apple or approve something.
+> Read README.md. Then read the TestFlight workflow and docs/TESTFLIGHT.md in my private fitness-app repo, without changing that app. Build the iPhone version of House Edge Academy as described and get it onto my TestFlight. Tell me which repository option you recommend, and stop when you need me to sign in to Apple or approve something.

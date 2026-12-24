@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Casino how-to</title>
+<title>House Edge Academy</title>
 <meta name="claude:search" content="A learn-to-play casino app. Tap a table on an illustrated casino floor map to get the rules, a step-by-step tutorial, strategy charts and a demo game with fake chips. Covers blackjack, craps, roulette, baccarat, Three Card Poker, Ultimate Texas Hold'em and video poker, plus a Hi-Lo card counting trainer with check-ins. Deep red carpet look. Also known as a casino simulator or blackjack trainer.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>
@@ -34,7 +34,7 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer;touch-actio
 <body>
 <style>
 .top{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;min-height:calc(60px + env(safe-area-inset-top,0px));background:var(--deep)}
-.top .name{font-family:var(--show);font-size:22px;color:var(--ink);background:none;border:0;padding:8px 0;margin-right:auto;text-align:left}
+.top .name{font-family:var(--show);font-size:min(22px,5.4vw);color:var(--ink);background:none;border:0;padding:8px 0;margin-right:auto;text-align:left}
 .top .btn{min-height:44px;padding:8px 14px;background:var(--bg)}
 claude-header{--claude-color:var(--ink)}
 main{max-width:1080px;margin:0 auto}
@@ -48,7 +48,7 @@ main{max-width:1080px;margin:0 auto}
 .edges i{display:block;height:10px;border-radius:5px;background:var(--acc);margin-top:5px;min-width:6px}
 @media(min-width:900px){.floor{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}}
 </style>
-<claude-header><header class="top"><button class="name" id="home" data-act="home">Casino how-to</button><button class="btn" id="deskbtn" data-act="open" data-g="desk">First visit?</button></header></claude-header>
+<claude-header><header class="top"><button class="name" id="home" data-act="home">House Edge Academy</button><button class="btn" id="deskbtn" data-act="open" data-g="desk">First visit?</button></header></claude-header>
 <main id="view"></main>
 <template id="floorT">
 <section class="floor">

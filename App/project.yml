@@ -18,8 +18,8 @@ targets:
     info:
       path: Sources/Info.plist
       properties:
-        CFBundleName: Casino How-To
-        CFBundleDisplayName: Casino How-To
+        CFBundleName: House Edge Academy
+        CFBundleDisplayName: House Edge Academy
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
@@ -35,7 +35,7 @@ targets:
         # Permanent once the first build is uploaded.
         PRODUCT_BUNDLE_IDENTIFIER: com.alexandrub.casinohowto
         # Must match the name in App Store Connect. Change it here, above and in both workflows together.
-        PRODUCT_NAME: Casino How-To
+        PRODUCT_NAME: House Edge Academy
         PRODUCT_MODULE_NAME: CasinoHowTo
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"

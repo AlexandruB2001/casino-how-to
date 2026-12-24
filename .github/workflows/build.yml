@@ -68,7 +68,7 @@ jobs:
           cat "$RUNNER_TEMP/boot.log"
           id=$(cat "$RUNNER_TEMP/device")
           xcrun simctl bootstatus "$id" -b | tail -1
-          xcrun simctl install "$id" "$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/Casino How-To.app"
+          xcrun simctl install "$id" "$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/House Edge Academy.app"
           mkdir -p screenshots
           shot() { # file name, launch options
             name=$1; shift
