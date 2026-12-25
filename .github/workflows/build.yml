@@ -25,12 +25,12 @@ jobs:
         working-directory: tests
         run: |
           pids=()
-          for t in ui bac uth; do python "$t.py" > "$t.log" 2>&1 & pids+=($!); done
+          for t in ui bac uth reset; do python "$t.py" > "$t.log" 2>&1 & pids+=($!); done
           ok=1
           for pid in "${pids[@]}"; do wait "$pid" || ok=0; done
-          tail -n 20 ui.log bac.log uth.log
+          tail -n 20 ui.log bac.log uth.log reset.log
           grep -qF 'ERR []' ui.log || ok=0
-          for t in bac uth; do grep -qE '^bad 0 .*err \[\]' "$t.log" || ok=0; done
+          for t in bac uth reset; do grep -qE '^bad 0 .*err \[\]' "$t.log" || ok=0; done
           [ $ok = 1 ] || { echo "::error::A game test failed"; exit 1; }
 
   app:
