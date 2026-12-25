@@ -112,7 +112,7 @@ A small SwiftUI app that shows `web/` in a `WKWebView`. It is the quickest way t
 
 1. Bundle the `web` folder in the app. Serve it through a custom `WKURLSchemeHandler` rather than `file://`, so saved chips have a steady origin.
 2. Replace the Google Fonts link with the files in `fonts/`, so it works offline.
-3. Add `viewport-fit=cover` and safe-area padding. Keep the status bar light. Turn off zoom and text selection.
+3. Add `viewport-fit=cover` and safe-area padding. Keep the status bar light. Turn off text selection and double-tap zoom, but keep pinch-to-zoom.
 4. Open `tel:` links outside the web view.
 5. Reload if the web process is stopped by iOS, and test that chips survive closing the app.
 6. Add an app icon (1024px, no transparency), portrait only, iPhone only, iOS 17 or later.
