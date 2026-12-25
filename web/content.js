@@ -4,7 +4,7 @@ const c = str => str.split(' ').map(x => ['2', '3', '4', '5', '6', '7', '8', '9'
 /* Tutorial steps: say (text), dealer / you / board (cards), dice, ask {q, opts, right, why} */
 const GAMES = {
   blackjack: {
-    name: 'Blackjack', felt: '#0d6a60', edge: 'About 0.5%', edgeN: 0.55, edgeNote: 'with the strategy chart, on a 3:2 table', skill: 'High. Your choices matter most here',
+    name: 'Blackjack', felt: '#0b4f47', edge: 'About 0.5%', edgeN: 0.55, edgeNote: 'with the strategy chart, on a 3:2 table', skill: 'High. Your choices matter most here',
     blurb: 'Get closer to 21 than the dealer without going over.',
     goal: 'You play only against the dealer. Beat their total without passing 21. If you bust you lose at once, even if the dealer busts later. That is where the house gets its edge.',
     rules: [
@@ -26,7 +26,7 @@ const GAMES = {
     dont: ['Avoid tables that pay 6 to 5 for a blackjack. That one rule costs you about 1.4%.', 'Never copy the dealer by always hitting to 17.', 'Skip side bets like 21+3 and Perfect Pairs. Their edge is many times higher.', 'Do not touch your cards or your bet once the cards are out on a face-up table.'],
   },
   craps: {
-    name: 'Craps', felt: '#1d4a94', edge: '1.41%', edgeN: 1.41, edgeNote: 'on the pass line, less once you add odds', skill: 'Low. Picking the right bets is the skill',
+    name: 'Craps', felt: '#173a74', edge: '1.41%', edgeN: 1.41, edgeNote: 'on the pass line, less once you add odds', skill: 'Low. Picking the right bets is the skill',
     blurb: 'Bet on two dice. One line bet is all you need to start.',
     goal: 'One player, the shooter, throws the dice for everyone. A round starts with a come-out roll and usually ends when the shooter repeats a number or throws a 7. The table looks busy, but the best bets are the simplest ones.',
     rules: [
@@ -48,7 +48,7 @@ const GAMES = {
     dont: ['Never bet any seven, or anything in the middle, as a habit.', 'Big 6 and Big 8 pay even money for what a place bet pays 7 to 6.', 'Do not say "seven" at the table. It is the oldest superstition in the room.', 'Put cash on the felt, never in the dealer\'s hand, and keep your hands up when the dice are out.', 'Throw with one hand and hit the far wall.'],
   },
   roulette: {
-    name: 'Roulette', felt: '#0f5c74', edge: '2.70%', edgeN: 2.7, edgeNote: 'on a single-zero wheel, 5.26% on a double-zero wheel', skill: 'None. Choose the right wheel',
+    name: 'Roulette', felt: '#0e4759', edge: '2.70%', edgeN: 2.7, edgeNote: 'on a single-zero wheel, 5.26% on a double-zero wheel', skill: 'None. Choose the right wheel',
     blurb: 'Pick numbers or colours. The wheel does the rest.',
     goal: 'Guess where the ball lands. Inside bets are on numbers: they win rarely and pay a lot. Outside bets are on big groups: they win often and pay little. On a given wheel, both kinds cost you the same.',
     rules: [
@@ -68,7 +68,7 @@ const GAMES = {
     dont: ['Avoid double and triple-zero wheels if a single-zero one is open.', 'The five-number bet (0, 00, 1, 2, 3) is worse than all the others, at 7.89%.', 'Doubling systems only swap many small wins for one very large loss.'],
   },
   baccarat: {
-    name: 'Baccarat', felt: '#4d2f80', edge: '1.06%', edgeN: 1.06, edgeNote: 'on Banker, including the commission', skill: 'None. One choice, no decisions',
+    name: 'Baccarat', felt: '#3e2569', edge: '1.06%', edgeN: 1.06, edgeNote: 'on Banker, including the commission', skill: 'None. One choice, no decisions',
     blurb: 'Bet on Player or Banker. Closest to 9 wins.',
     goal: 'Two hands are dealt, called Player and Banker. Neither one is you. You only bet on which will finish closer to 9. The dealer follows fixed rules for every card.',
     rules: [
@@ -90,7 +90,7 @@ const GAMES = {
     dont: ['Leave the tie bet and the pair side bets alone.', 'The scorecards players fill in do not predict anything.', 'If you owe commission, the dealer collects it before you leave.'],
   },
   threecard: {
-    name: 'Three Card Poker', short: 'Three Card', felt: '#a8431c', edge: '3.37%', edgeN: 3.37, edgeNote: 'of your ante, with the Q-6-4 rule', skill: 'Low. One rule to remember',
+    name: 'Three Card Poker', short: 'Three Card', felt: '#7b2f15', edge: '3.37%', edgeN: 3.37, edgeNote: 'of your ante, with the Q-6-4 rule', skill: 'Low. One rule to remember',
     blurb: 'Three cards each. Fold or raise, once.',
     goal: 'Your three-card hand against the dealer\'s. You see your cards, then either fold and lose the ante, or put up an equal play bet and compare.',
     rules: [
@@ -110,7 +110,7 @@ const GAMES = {
     dont: ['Never play blind or copy your neighbour.', 'Check the pair plus table. A flush that pays 4 to 1 makes the edge about 2.3%. If it pays 3 to 1, the edge is about 7.3%.', 'Do not show your cards to the other players.'],
   },
   uth: {
-    name: "Ultimate Texas Hold'em", short: 'Ultimate Hold\'em', felt: '#1a5d3f', edge: 'About 2.2%', edgeN: 2.2, edgeNote: 'of your ante, about 0.5% of all you bet', skill: 'Medium. Three points where you can raise',
+    name: "Ultimate Texas Hold'em", short: 'Ultimate Hold\'em', felt: '#134a32', edge: 'About 2.2%', edgeN: 2.2, edgeNote: 'of your ante, about 0.5% of all you bet', skill: 'Medium. Three points where you can raise',
     blurb: "Hold'em against the dealer. Raise early, raise big.",
     goal: "Texas Hold'em with no other players and no bluffing. You and the dealer each have two cards and share five on the board. You may raise once. The earlier you do it, the more you can bet.",
     rules: [
@@ -130,7 +130,7 @@ const GAMES = {
     dont: ['Real tables also let you raise 3x before the board. Never do it. If the hand is worth 3x, it is worth 4x. This demo only offers 4x.', 'Do not check strong starts to be polite. The 4x raise is where your money comes from.', 'Treat trips as entertainment. It costs about 3.5% on this pay table.'],
   },
   poker: {
-    name: 'Video Poker', felt: '#2f3a63', edge: '0.46%', edgeN: 0.46, edgeNote: 'on a 9/6 machine with perfect holds', skill: 'High. Which cards you hold decides it',
+    name: 'Video Poker', felt: '#252e54', edge: '0.46%', edgeN: 0.46, edgeNote: 'on a 9/6 machine with perfect holds', skill: 'High. Which cards you hold decides it',
     blurb: 'Five cards. Keep the good ones, draw once.',
     goal: 'You play against a pay table, not a dealer. You get five cards, hold any you like and replace the rest once. A pair of jacks or better pays. The deck is a fair 52 cards, so the odds can be worked out exactly.',
     rules: [
