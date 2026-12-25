@@ -34,6 +34,7 @@
   const cards = (cs, key, cls) => `<div class="cards">${cs.map((c, i) => card(c, key && key + i + ':', cls)).join('')}</div>`;
   const PIP = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
   const die = (n, roll) => `<span class="die ${roll ? 'roll' : ''}" role="img" aria-label="${n}">${PIP[n].map(p => `<i style="grid-area:${(p / 3 | 0) + 1}/${p % 3 + 1}"></i>`).join('')}</span>`;
+  const score = (text, what) => `<div class="score"><p class="lab">${text}</p><button data-act="rescore" data-v="${what}">Reset score</button></div>`;
   const coach = (h, t) => S.coach ? `<div class="coach"><b>${h}</b>${t}</div>` : '';
   const bars = (rows, max, unit = '%') => `<div class="bars">${rows.map(([n, v, w, t]) => `<div class="b"><span>${n}</span><b>${t ?? v + unit}</b><i class="${w ? 'w' : ''}" style="width:${Math.max(.6, v / max * 100)}%"></i></div>`).join('')}</div>`;
 
@@ -171,7 +172,7 @@
       ${t.bots.length && t.dealer.length ? `<div class="bots">${t.bots.map((b, i) => `<div><span class="lab">Seat ${i + 1}: ${tot(b.cards)}</span>${cards(b.cards, id + 'b' + i, 'sm')}</div>`).join('')}</div>` : ''}
       ${t.hands.length && t.dealer.length ? `<div class="hands">${t.hands.map((h, i) => `<div class="hand ${i === t.cur && t.phase === 'play' ? 'on' : ''}"><span class="lab">You: ${tot(h.cards)}. ${money(h.bet)}${h.res ? '. ' + h.res : ''}</span>${cards(h.cards, id + 'h' + i + '-')}</div>`).join('')}</div>` : ''}
       ${t.phase === 'done' ? `<p class="msg" role="status">${t.msg}</p>` : ''}${ctl}${co}
-      ${S.acc.n ? `<p class="lab">Chart accuracy: ${S.acc.ok} of ${S.acc.n} decisions (${pct(S.acc.ok / S.acc.n)})</p>` : ''}</section>`;
+      ${S.acc.n ? score(`Chart accuracy: ${S.acc.ok} of ${S.acc.n} decisions (${pct(S.acc.ok / S.acc.n)})`, 'acc') : ''}</section>`;
   };
 
   /* ---------- Counting: check-in ---------- */
@@ -189,7 +190,7 @@
         ${total > 1 ? `${tray}<p>Now the true count. Estimate how many decks are left, then divide.</p>${stepper(q.v)}<div class="row fill">${btn('Check it', 'answer', { c: 'go' })}</div>` : endCheck(rc, tc, left)}`;
       if (q.at === 3) h += `${tray}<p class="msg ${q.tok ? 'good' : 'bad'}" role="status">${q.tok ? 'Good.' : `You said ${sign(q.tc)}.`} ${sign(rc)} divided by about ${left.toFixed(1)} decks is ${tc < 0 ? '\u2212' : ''}${Math.abs(tc).toFixed(1)}.</p>${endCheck(rc, tc, left)}${ok ? `<details><summary style="min-height:44px;padding:10px 0;cursor:pointer;font-weight:700">See every card since the last check</summary>${seq(t.seen.slice(t.mark), from)}</details>` : ''}`;
     }
-    return h + `<p class="lab">Running counts right: ${S.cnt.ok} of ${S.cnt.n}</p></section>`;
+    return h + (S.cnt.n ? score(`Running counts right: ${S.cnt.ok} of ${S.cnt.n}`, 'cnt') : '') + '</section>';
   };
   const endCheck = (rc, tc) => { const u = L.units(tc), e = -.5 + .5 * tc; return `<div class="coach"><b>Next bet: ${u} unit${u > 1 ? 's' : ''}</b>${tc >= 2 ? `High cards are due. Your edge is roughly ${e.toFixed(1)}%, so this is when a counter bets more.` : tc >= 1 ? 'About even with the house. Stay at your minimum.' : 'The house is ahead. Bet the minimum, or sit out.'}</div>${btn('Back to the table', 'endcheck', { c: 'go' })}`; };
 
@@ -268,7 +269,7 @@
       <div class="row fill">${btn('Deal', 'bdeal', { c: 'go', off: !t.out })}${btn('Undo', 'cundo', { off: !t.undo.length })}${btn('Same again', 'rebet', { off: t.out || !t.prev })}</div>${chipRow()}`}
       ${live ? '' : `<div><p class="lab">At each draw decision</p>${seg('bguess', S.guess, [[false, 'Show me why'], [true, 'Let me guess']], 'At each draw decision')}</div>`}
       ${r ? '' : coach('What to do', 'Tap Banker and deal. It has the lowest edge, 1.06%. After the first four cards I stop and explain who gets another card. Tap Next card to see it.')}
-      ${t.calls ? `<p class="lab">Draw calls right: ${t.callsOk} of ${t.calls}</p>` : ''}
+      ${t.calls ? score(`Draw calls right: ${t.callsOk} of ${t.calls}`, 'calls') : ''}
       ${t.hist.length ? `<div><p class="lab">Past hands. Players track these, but they predict nothing.</p><div class="beads">${t.hist.slice(-20).map(h => `<i style="background:${{ player: '#1f5fd0', banker: '#c8102e', tie: '#177a45' }[h]}">${h[0].toUpperCase()}</i>`).join('')}</div></div>` : ''}</section>`;
   };
   const bacShow = () => { if (V.g === 'baccarat' && V.tab === 'play') render(); };
@@ -404,7 +405,7 @@
   const chartT = (rows, lab) => `<table class="ct"><thead><tr><th scope="col">${lab}</th>${['2', '3', '4', '5', '6', '7', '8', '9', '10', 'A'].map(x => `<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${rows.map(([n, s]) => `<tr><th scope="row">${n}</th>${[...s].map(x => { const u = x === 'd' ? 'D' : x === 'r' || x === 'q' ? 'R' : x; return `<td class="k${u}">${u}${x === u ? '' : '*'}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
   const drillBox = (title, body) => `<section class="tut"><h2>${title}</h2>${body}</section>`;
   const drillEnd = () => D.pick == null ? '' : `<div class="why" role="status"><b>${D.pick === D.right ? 'Right. ' : `It is ${D.opts.find(o => o[0] === D.right)[1].toLowerCase()}. `}</b>${D.why}</div>${btn('Next one', 'dnext', { c: 'go' })}`;
-  const dOpts = () => `<div class="row">${D.opts.map(([v, t]) => btn(t, 'dpick', { c: D.pick != null && v === D.right ? 'go' : '', d: { v }, off: D.pick != null && v !== D.right })).join('')}</div>${drillEnd()}<p class="lab">${D.n ? `${D.ok} of ${D.n} right` : 'Pick an answer'}</p>`;
+  const dOpts = () => `<div class="row">${D.opts.map(([v, t]) => btn(t, 'dpick', { c: D.pick != null && v === D.right ? 'go' : '', d: { v }, off: D.pick != null && v !== D.right })).join('')}</div>${drillEnd()}${D.n ? score(`${D.ok} of ${D.n} right`, 'drill') : '<p class="lab">Pick an answer</p>'}`;
   const newQ = kind => {
     const o = D && D.kind === kind ? { ok: D.ok, n: D.n } : { ok: 0, n: 0 }; D = { kind, ...o, pick: null };
     if (kind === 'bj') {
@@ -450,7 +451,7 @@
   const countPage = () => {
     const sub = V.sub, back = btn('All counting drills', 'sub', { c: 'line', d: { v: '' } });
     if (sub === 'table') { const t = table('count'); return `<div class="pg" style="padding-bottom:18px;gap:14px"><div class="row">${back}</div><div class="row" style="gap:14px"><div><p class="lab">Decks</p>${seg('cdecks', S.cfg.decks, [[1, '1'], [2, '2'], [6, '6']], 'Decks')}</div><div><p class="lab">Other players</p>${seg('cbots', S.cfg.bots, [[0, '0'], [1, '1'], [3, '3']], 'Other players')}</div><div><p class="lab">Check me every</p>${seg('cevery', S.cfg.every, [[1, '1 hand'], [2, '2 hands'], [3, '3 hands']], 'Check every')}</div></div></div>${bjView('count')}${t.check ? '' : resetFoot('count')}`; }
-    if (sub === 'values') { need('val'); const avg = D.times.length ? (D.times.reduce((a, b) => a + b, 0) / D.times.length / 1000).toFixed(1) : null; return `<div class="pg"><div class="row">${back}</div>${drillBox('What is this card worth?', `<div class="big">${card(D.c)}</div><div class="row fill">${[['1', '+1'], ['0', '0'], ['-1', '\u22121']].map(([v, l]) => btn(l, 'val', { c: 'go', d: { v } })).join('')}</div><p class="msg" role="status">${D.fb || 'Go for speed. Aim for under one second.'}</p><p class="lab">${D.n ? `${D.ok} of ${D.n} right, ${avg} seconds each` : '2 to 6 are +1. 7, 8 and 9 are 0. 10 to ace are \u22121.'}</p>`)}</div>`; }
+    if (sub === 'values') { need('val'); const avg = D.times.length ? (D.times.reduce((a, b) => a + b, 0) / D.times.length / 1000).toFixed(1) : null; return `<div class="pg"><div class="row">${back}</div>${drillBox('What is this card worth?', `<div class="big">${card(D.c)}</div><div class="row fill">${[['1', '+1'], ['0', '0'], ['-1', '\u22121']].map(([v, l]) => btn(l, 'val', { c: 'go', d: { v } })).join('')}</div><p class="msg" role="status">${D.fb || 'Go for speed. Aim for under one second.'}</p>${D.n ? score(`${D.ok} of ${D.n} right, ${avg} seconds each`, 'drill') : '<p class="lab">2 to 6 are +1. 7, 8 and 9 are 0. 10 to ace are \u22121.</p>'}`)}</div>`; }
     if (sub === 'deck') return `<div class="pg"><div class="row">${back}</div>${drillBox('Count down a deck', deckBody())}<section><h2>How to use this drill</h2><p style="max-width:66ch">A full deck always adds up to 0. I hold back one card, so your final count tells you what it is: if you finish at +1, the hidden card is a \u22121. Counters aim for a whole deck in 25 to 30 seconds. When singles feel easy, switch to pairs and cancel out a high card with a low one.</p></section></div>`;
     if (sub === 'true') { need('tc'); return `<div class="pg"><div class="row">${back}</div>${drillBox('Find the true count', `<p style="font-size:20px">Running count <b>${sign(D.rc)}</b>, with <b>${D.left}</b> deck${D.left === 1 ? '' : 's'} left.</p>${dOpts()}`)}<section><h2>Tip</h2><p style="max-width:66ch">Round down: 2.7 becomes 2, and \u22121.2 becomes \u22122. At the table, look at the discard tray, guess the decks used to the nearest half, and subtract.</p></section></div>`; }
     if (sub === 'index') { need('ix'); const p = D.p; return `<div class="pg"><div class="row">${back}</div>${drillBox('When the count changes the play', `<p style="font-size:20px">${p[0] === 'Insurance' ? 'The dealer shows an ace and offers insurance.' : `You have <b>${p[0]}</b>. The dealer shows <b>${p[1] === 'A' ? 'an ace' : p[1]}</b>.`} True count <b>${sign(D.tc)}</b>.</p>${dOpts()}`)}
@@ -526,6 +527,7 @@
     vdeal: () => { const t = table('poker'); if (t.bet > st('poker').s) t.bet = Math.floor(st('poker').s / 5) * 5; if (t.bet < 5 || !take('poker', t.bet)) return; t.deck = L.shoe(1); t.hand = t.deck.slice(0, 5); t.first = t.hand.slice(); t.mask = 0; t.id++; t.ev = []; t.fb = ''; t.hint = false; t.phase = 'hold'; setTimeout(() => vpThink(t, t.id), 60); },
     vhold: d => { const t = table('poker'); if (t.phase === 'hold') t.mask ^= 1 << d.v; }, vdraw: vpDraw, vclear: () => { table('poker').bet = 0; }, vhint: () => { const t = table('poker'), b = vpBest(t); t.hint = true; t.fb = [holdTxt(t.first, b), `It returns ${t.ev[b].toFixed(2)} per $1 on average, the best of all 32 choices.`]; },
     tut: d => { const a = tutAt[d.g]; if (a.pick == null) { a.pick = +d.v; a.ok = (a.ok || 0) + (+d.v === GAMES[d.g].tut[a.i].ask.right); } }, tutnext: d => { const a = tutAt[d.g]; a.pick = null; if (a.i < GAMES[d.g].tut.length - 1) a.i++; else { a.fin = true; S.done[d.g] = true; } }, tutre: d => { delete tutAt[d.g]; },
+    rescore: d => { if (d.v === 'drill') { const k = D.kind; D = null; newQ(k); } else if (d.v === 'calls') { const t = table('baccarat'); t.calls = t.callsOk = 0; } else S[d.v] = { ok: 0, n: 0 }; },
     dpick: d => { if (D.pick == null) { D.pick = d.v; D.n++; if (d.v === D.right) D.ok++; } }, dnext: () => newQ(D.kind),
     val: d => { const ok = d.v === D.right, c0 = D.c, tm = [...(D.times || []), Math.min(9999, performance.now() - D.t0)], n = D.n + 1, k = D.ok + ok; newQ('val'); D.n = n; D.ok = k; D.times = tm; D.fb = ok ? '<span class="good">Right</span>' : `<span class="bad">${cardTxt(c0)} is ${sign(L.hilo(c0))}</span>`; },
     dkgo: () => { dkRun(); return false; }, dkstop: () => { DK.on = false; }, dkspeed: d => { DK.speed = +d.v; }, dksize: d => { DK.size = +d.v; }, dkans: () => { DK.ask = false; DK.res = true; },

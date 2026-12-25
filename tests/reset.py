@@ -49,4 +49,33 @@ with sync_playwright() as p:
         if pg.evaluate("__app.S.stacks.blackjack.s")==0: broke=True;break
     ok(broke,'never went broke');ok(pg.locator('[data-act=rebuy]').count()==1,'no panel after losing it all')
     pg.screenshot(path='s-reset-broke.png');pg.click('[data-act=rebuy]');ok(pg.evaluate("__app.S.stacks.blackjack.s")>=200,'panel did not reset')
+    # --- scores ---
+    b2=p.chromium.launch(channel='chrome');pg=b2.new_page(viewport={'width':390,'height':844});pg.on('pageerror',lambda e:bad.append(str(e)[:300]))
+    pg.goto('http://127.0.0.1:8126/index.html')
+    btn=lambda v: pg.locator(f'[data-act=rescore][data-v={v}]')
+    for h in ['blackjack-strategy','threecard-strategy','uth-strategy','blackjack-count-true','blackjack-count-index','blackjack-count-values']:
+        pg.evaluate(f"location.hash='{h}'");pg.wait_for_timeout(80);val=h.endswith('values')
+        ok(btn('drill').count()==0,f'{h}: reset shown with no score')
+        for i in range(3):
+            pg.locator('[data-act=val]' if val else '[data-act=dpick]').first.click()
+            if not val and i<2: pg.click('[data-act=dnext]')
+        ok('of 3 right' in pg.inner_text('.score'),f'{h}: score missing')
+        ok(pg.evaluate("document.documentElement.scrollWidth")<=390,f'{h}: too wide')
+        pg.screenshot(path=f's-score-{h}.png');btn('drill').click()
+        ok(btn('drill').count()==0 and 'of 3 right' not in pg.inner_text('#view'),f'{h}: score not cleared')
+        pg.locator('[data-act=val]' if val else '[data-act=dpick]').first.click();ok('of 1 right' in pg.inner_text('.score'),f'{h}: did not restart at 1')
+    def saved(k): return pg.evaluate(f"JSON.parse(localStorage.getItem('casino-how-to-v1')).{k}.n")
+    # Chart accuracy at the blackjack table
+    pg.evaluate("location.hash='blackjack-play'");pg.wait_for_timeout(80);pg.locator('[data-act=sit]').first.click()
+    pg.evaluate("__app.S.acc.ok=5;__app.S.acc.n=7;dispatchEvent(new Event('hashchange'))");chips=pg.evaluate("__app.S.stacks.blackjack.s")
+    pg.screenshot(path='s-score-acc.png');btn('acc').click();ok(btn('acc').count()==0 and saved('acc')==0,'chart accuracy not cleared');ok(pg.evaluate("__app.S.stacks.blackjack.s")==chips,'score reset touched chips')
+    # Running counts, in the middle of a count check
+    pg.evaluate("location.hash='blackjack-count-table'");pg.wait_for_timeout(80);pg.locator('[data-act=sit]').first.click()
+    pg.evaluate("__app.S.cnt.ok=5;__app.S.cnt.n=7;__app.T.count.shoe=__app.L.shoe(6);__app.T.count.check={at:1,v:0};dispatchEvent(new Event('hashchange'))")
+    ok(btn('cnt').count()==1,'no running count reset');pg.screenshot(path='s-score-cnt.png')
+    if btn('cnt').count(): btn('cnt').click();ok(saved('cnt')==0 and btn('cnt').count()==0,'running counts not cleared');ok(pg.evaluate("!!__app.T.count.check"),'count check lost')
+    # Baccarat draw calls
+    pg.evaluate("location.hash='baccarat-play'");pg.wait_for_timeout(80);pg.locator('[data-act=sit]').first.click()
+    pg.evaluate("__app.T.baccarat.calls=7;__app.T.baccarat.callsOk=5;dispatchEvent(new Event('hashchange'))");ok(btn('calls').count()==1,'no draw call reset')
+    if btn('calls').count(): btn('calls').click();ok(btn('calls').count()==0,'draw calls not cleared')
 print('bad',len(bad),'err',bad)
