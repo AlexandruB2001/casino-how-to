@@ -117,18 +117,16 @@
       while (t.cur < t.hands.length && t.hands[t.cur].done) t.cur++;
       if (t.cur >= t.hands.length) bj.dealer(k);
     },
-    dealer(k) {
-      const t = table(k), id = t.id; t.phase = 'dealer'; bj.flip(t);
-      const live = t.hands.some(h => !h.surr && L.bjTotal(h.cards).t <= 21 && !(L.isBJ(h.cards) && !h.split)) || t.bots.some(b => L.bjTotal(b.cards).t <= 21);
-      const step = () => {
-        if (T[k] !== t || t.id !== id || t.phase !== 'dealer') return;
-        const { t: n, soft } = L.bjTotal(t.dealer);
-        if (live && (n < 17 || (n === 17 && soft && S.h17))) { t.dealer.push(drawC(t, k)); render(); setTimeout(step, 650); } else { bj.finish(k); render(); save(); }
-      };
-      setTimeout(step, 700);
+    dealer(k) { const t = table(k); t.phase = 'dealer'; t.paused = false; bj.flip(t); bj.later(k); },
+    /* The counting table goes slower, so there is time to count or to pause. */
+    later(k) { const t = T[k], id = t.id; clearTimeout(t.timer); t.timer = setTimeout(() => { if (T[k] !== t || t.id !== id || t.phase !== 'dealer' || t.paused) return; bj.step(k); if (t.phase === 'dealer') bj.later(k); render(); save(); }, k === 'count' ? 1200 : 650); },
+    step(k) {
+      const t = T[k], { t: n, soft } = L.bjTotal(t.dealer), live = t.hands.some(h => !h.surr && L.bjTotal(h.cards).t <= 21 && !(L.isBJ(h.cards) && !h.split)) || t.bots.some(b => L.bjTotal(b.cards).t <= 21);
+      if (live && (n < 17 || (n === 17 && soft && S.h17))) t.dealer.push(drawC(t, k)); else bj.finish(k);
     },
+    pause(on) { const t = T.count; if (!t || t.phase !== 'dealer' || !!t.paused === on) return; t.paused = on; if (on) clearTimeout(t.timer); else bj.later('count'); },
     finish(k) {
-      const t = table(k), db = L.isBJ(t.dealer), dt = L.bjTotal(t.dealer).t; let back = t.insBack || 0; t.phase = 'done'; t.cur = -1;
+      const t = table(k), db = L.isBJ(t.dealer), dt = L.bjTotal(t.dealer).t; let back = t.insBack || 0; t.phase = 'done'; t.paused = false; t.cur = -1;
       for (const h of t.hands) {
         if (h.surr) { back += h.back; h.res = 'Surrendered'; continue; }
         const n = L.bjTotal(h.cards).t, nat = L.isBJ(h.cards) && !h.split; let r;
@@ -162,7 +160,7 @@
       ctl = due ? btn('Count check: what is the count?', 'check', { c: 'go' }) : `${chipRow()}<div class="row fill">${btn(t.phase === 'done' ? `Next hand, ${money(t.bet)}` : `Deal, ${money(t.bet)}`, 'bjdeal', { c: 'go', d: { k }, off: t.bet < 5 })}${btn('Clear bet', 'bjclear', { d: { k } })}</div><p class="lab">Tap chips to add to your bet of ${money(t.bet)}.</p>`;
     } else if (t.phase === 'ins') ctl = `<p class="msg">Dealer shows an ace. Insurance for ${money(t.bet / 2)}?</p><div class="row fill">${btn('No insurance', 'ins', { c: 'go', d: { k, v: 0 } })}${btn('Take it', 'ins', { d: { k, v: 1 } })}</div>`;
     else if (t.phase === 'play') ctl = `<div class="row fill">${['H', 'S'].map(a => btn(NAME[a], 'bj', { c: 'go', d: { k, v: a } })).join('')}</div><div class="row fill">${[['D', o.dbl], ['P', o.split], ['R', o.surr]].map(([a, on]) => btn(NAME[a], 'bj', { d: { k, v: a }, off: !on })).join('')}</div>${btn('Hint', 'hint', { c: 'line', d: { k } })}`;
-    else ctl = '<p class="msg">Dealer plays...</p>';
+    else ctl = !cnt ? '<p class="msg">Dealer plays...</p>' : `<p class="msg" role="status">${t.paused ? 'Paused. Catch up on your count.' : 'Dealer plays...'}</p><div class="row fill">${btn(t.paused ? 'Continue' : 'Pause', 'bjpause', { c: 'go' })}${t.paused ? btn('One step', 'bjstep') : ''}</div>`;
     let co = '';
     if (t.hint && o) { const a = L.basic(t.hands[t.cur].cards, t.dealer[0], o); co = `<div class="coach"><b>${NAME[a]}</b>${whyBJ(t.hands[t.cur].cards, t.dealer[0], a)}</div>`; }
     else if (t.fb) co = coach(...t.fb); else if (t.phase === 'bet') co = coach('How a hand goes', cnt ? `Play normally and count every card you see, everyone's cards included. I ask for the count after every ${S.cfg.every === 1 ? 'hand' : S.cfg.every + ' hands'}.` : 'Set your bet and deal. After each choice I tell you what the chart says and why. Tap Hint if you want the answer first.');
@@ -541,7 +539,7 @@
     rescore: d => { if (d.v === 'drill') { const k = D.kind; D = null; newQ(k); } else if (d.v === 'calls') { const t = table('baccarat'); t.calls = t.callsOk = 0; } else S[d.v] = { ok: 0, n: 0 }; },
     dpick: d => { if (D.pick == null) { D.pick = d.v; D.n++; if (d.v === D.right) D.ok++; } }, dnext: () => newQ(D.kind),
     val: d => { const ok = d.v === D.right, c0 = D.c, tm = [...(D.times || []), Math.min(9999, performance.now() - D.t0)], n = D.n + 1, k = D.ok + ok; newQ('val'); D.n = n; D.ok = k; D.times = tm; D.fb = ok ? '<span class="good">Right</span>' : `<span class="bad">${cardTxt(c0)} is ${sign(L.hilo(c0))}</span>`; },
-    dkgo: () => { dkRun(); return false; }, dkstop: () => { DK.on = false; }, dkpause: () => dkPause(!DK.paused), valpause: () => valPause(!D.paused), dkspeed: d => { DK.speed = +d.v; }, dksize: d => { DK.size = +d.v; }, dkans: () => { DK.ask = false; DK.res = true; },
+    dkgo: () => { dkRun(); return false; }, dkstop: () => { DK.on = false; }, dkpause: () => dkPause(!DK.paused), valpause: () => valPause(!D.paused), bjpause: () => bj.pause(!T.count.paused), bjstep: () => { if (T.count.paused) bj.step('count'); }, dkspeed: d => { DK.speed = +d.v; }, dksize: d => { DK.size = +d.v; }, dkans: () => { DK.ask = false; DK.res = true; },
     spin: () => { spin(); return false; },
     reset: () => { S.stacks = {}; S.done = {}; S.acc = { ok: 0, n: 0 }; S.cnt = { ok: 0, n: 0 }; for (const k in T) delete T[k]; tutAt = {}; V.reset = true; },
   };
@@ -551,7 +549,7 @@
   document.addEventListener('click', e => { if (e.target === sheet) return sheet.close(); const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; const act = el.dataset.act, r = A[act](el.dataset, e, el); if (!NAV.has(act) && r !== false) render(); save(); });
   document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('g[data-act]')) { e.preventDefault(); A[e.target.dataset.act](e.target.dataset); } });
   addEventListener('hashchange', route);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) return; save(); if (V.g === 'blackjack' && V.tab === 'count' && (V.sub === 'deck' ? DK.on && !DK.paused : V.sub === 'values' && D?.kind === 'val' && !D.paused)) { dkPause(true); valPause(true); render(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) return; save(); if (V.sub === 'table' && T.count?.phase === 'dealer' && !T.count.paused) { bj.pause(true); render(); } else if (V.g === 'blackjack' && V.tab === 'count' && (V.sub === 'deck' ? DK.on && !DK.paused : V.sub === 'values' && D?.kind === 'val' && !D.paused)) { dkPause(true); valPause(true); render(); } });
 
   const hot = window.claude?.hot;
   const start = d => { load(d?.S); if (d?.tutAt) tutAt = d.tutAt; route(); };

@@ -42,7 +42,7 @@ with sync_playwright() as p:
         pg.evaluate("__app.S.stacks.blackjack.s=5;__app.T.blackjack.bet=5");redraw('blackjack');pg.click('[data-act=bjdeal]')
         for _ in range(80):
             if not pg.evaluate("__app.T.blackjack.out"): break
-            if pg.locator('[data-act=ins]').count(): pg.locator('[data-act=ins]').last.click()
+            if pg.locator('[data-act=ins]').count(): pg.click('[data-act=ins][data-v="0"]')  # with no chips left, insurance cannot be bought
             elif pg.locator('[data-act=bj][data-v=S]').count(): pg.click('[data-act=bj][data-v=S]')
             else: pg.wait_for_timeout(100)
         pg.wait_for_timeout(100)

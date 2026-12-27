@@ -15,7 +15,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome')
     for size in (1,2):
         pg=b.new_page(viewport={'width':390,'height':844});pg.on('pageerror',lambda e:bad.append(str(e)[:300]))
-        pg.clock.install();pg.goto('http://127.0.0.1:8128/index.html#blackjack-count-deck');pg.clock.run_for(300)
+        pg.clock.install();pg.goto('http://127.0.0.1:8128/index.html#blackjack-count-deck');pg.clock.pause_at(pg.evaluate('Date.now()')/1000+5)  # frozen: only run_for moves time
         at=lambda:pg.locator('#flashn').inner_text()
         now=lambda:pg.evaluate("[...document.querySelectorAll('#flash .card')].map(e=>e.getAttribute('aria-label'))")
         hide=lambda h:pg.evaluate("h=>{Object.defineProperty(document,'hidden',{value:h,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}",h)
@@ -49,4 +49,34 @@ with sync_playwright() as p:
         pg.clock.run_for(9000);pg.click('[data-act=valpause]');ok(pg.locator('.big .card.x').count()==0,'values: still hidden');pg.clock.run_for(500);pg.click('[data-act=val][data-v="0"]')
         s=pg.locator('.score').first.inner_text();ok('of 2 right' in s and float(s.split('right, ')[1].split()[0])<1,f'values score {s!r}')
         ok(pg.evaluate('document.documentElement.scrollWidth')<=390,'too wide');pg.close()
+    # Play and count: the dealer's cards can be paused, stepped through and continued
+    for how in ('continue','step','leave','hide'):
+        pg=b.new_page(viewport={'width':390,'height':844});pg.on('pageerror',lambda e:bad.append(str(e)[:300]))
+        pg.clock.install();pg.goto('http://127.0.0.1:8128/index.html#blackjack-count-table');pg.clock.pause_at(pg.evaluate('Date.now()')/1000+5)  # frozen: only run_for moves time
+        pg.locator('[data-act=sit]').first.click();C='__app.T.count';E=lambda x:pg.evaluate(x)
+        for _ in range(60):
+            if pg.locator('[data-act=check]').count():
+                pg.click('[data-act=check]')
+                while pg.locator('[data-act=answer]').count(): pg.click('[data-act=answer]')
+                pg.click('[data-act=endcheck]')
+            pg.click('[data-act=bjdeal]')
+            if pg.locator('[data-act=ins]').count(): pg.click('[data-act=ins][data-v="0"]')
+            if E(C+'.phase')=='play': break
+            pg.clock.run_for(20000)
+        # You have 20, the dealer has 5 and only twos to draw: 5, 7, 9, 11, 13, 15, 17
+        E(f"{C}.hands[0].cards=[8,21];{C}.dealer=[0,14];{C}.shoe={C}.shoe.map(()=>13)")
+        ln=lambda:E(C+'.dealer.length');pg.click('[data-act=bj][data-v="S"]');pg.clock.run_for(1150);ok(ln()==2,'dealer drew too soon');pg.clock.run_for(100);ok(ln()==3,'dealer did not draw')
+        if how=='hide': E("()=>{Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}")
+        else: pg.click('[data-act=bjpause]')
+        seen=E(C+'.seen.length');pg.clock.run_for(60000);ok(ln()==3 and E(C+'.seen.length')==seen,f'{how}: dealer moved while paused')
+        if how=='continue': pg.screenshot(path='s-pause-table.png',full_page=True)
+        if how=='step':
+            for want in (4,5,6,7,8): pg.click('[data-act=bjstep]');ok(ln()==want,f'step to {want}: {ln()}');pg.clock.run_for(5000);ok(ln()==want,'moved after a step')
+            ok(E(C+'.phase')=='dealer','finished early');pg.click('[data-act=bjstep]')
+        else:
+            if how=='leave': E("location.hash='blackjack-learn'");pg.clock.run_for(9000);E("location.hash='blackjack-count-table'");pg.clock.run_for(200);ok(ln()==3,'moved while away')
+            for _ in range(3): pg.click('[data-act=bjpause]') if pg.locator('[data-act=bjpause]').count() else None   # quick taps must not start two clocks
+            pg.clock.run_for(1250);ok(ln()==4,f'{how}: {ln()} cards after continuing, want 4');pg.clock.run_for(9000)
+        ok(E(C+'.phase')=='done' and ln()==8,f"{how}: ended {E(C+'.phase')} with {ln()}");ok(E(C+'.out')==0,f'{how}: chips left out')
+        ok(E('document.documentElement.scrollWidth')<=390,'table too wide');pg.close()
 print('checks',n,'bad',len(bad));[print(x) for x in bad];sys.exit(1 if bad else 0)
