@@ -19,7 +19,7 @@ Live web version (private to the owner's Claude account): https://claude.ai/arti
 | `tests/sim.js` | Simulates every game and prints house edges to compare with published ones |
 | `tests/edge.js` | Larger blackjack simulation, by rule set |
 | `tests/facts.js` | Checks tutorial answers against the engine |
-| `tests/ui.py`, `tests/bac.py`, `tests/uth.py` | Browser tests with Playwright |
+| `tests/ui.py`, `tests/bac.py`, `tests/uth.py`, `tests/reset.py`, `tests/roulette.py` | Browser tests with Playwright |
 | `web/fonts/` | Limelight and Figtree, used offline (SIL Open Font License) |
 | `App/` | The iPhone app. `project.yml` generates the Xcode project |
 | `.github/workflows/` | `build.yml` tests and takes screenshots. `testflight.yml` uploads |

@@ -178,10 +178,12 @@ const L = {};
     return { red: all.filter(n => L.RED.has(n)), black: all.filter(n => !L.RED.has(n)), odd: all.filter(n => n % 2), even: all.filter(n => n % 2 === 0), low: all.slice(0, 18), high: all.slice(18), d1: all.slice(0, 12), d2: all.slice(12, 24), d3: all.slice(24), c1: all.filter(n => n % 3 === 1), c2: all.filter(n => n % 3 === 2), c3: all.filter(n => n % 3 === 0) }[k];
   };
   L.rPays = k => 36 / L.rNums(k).length - 1;
-  L.rGroup = (mode, n) => {
+  /* x and y say where in the number's box the tap landed, 0 to 1. A chip goes on the nearest line or corner, as on a real table. */
+  L.rGroup = (mode, n, x = .9, y = .9) => {
     if (n === 0 || n === 37 || mode === 1) return [n];
-    const row = Math.floor((n - 1) / 3), col = (n - 1) % 3, r = Math.min(row, 10), c = Math.min(col, 1);
-    if (mode === 2) return [row * 3 + c + 1, row * 3 + c + 2];
+    const row = Math.floor((n - 1) / 3), col = (n - 1) % 3, left = x < .5, up = y < .5;
+    const r = Math.max(0, Math.min(up ? row - 1 : row, 10)), c = Math.max(0, Math.min(left ? col - 1 : col, 1));
+    if (mode === 2) return Math.abs(x - .5) >= Math.abs(y - .5) ? [row * 3 + c + 1, row * 3 + c + 2] : [r * 3 + col + 1, r * 3 + col + 4];
     if (mode === 3) return [1, 2, 3].map(i => row * 3 + i);
     if (mode === 4) return [r * 3 + c + 1, r * 3 + c + 2, r * 3 + c + 4, r * 3 + c + 5];
     return [1, 2, 3, 4, 5, 6].map(i => r * 3 + i);
